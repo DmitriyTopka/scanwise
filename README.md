@@ -62,6 +62,9 @@ On 07.12.2026, on an Android 15 emulator with Fake Wallet: connect, scan, check,
 
 - Payment 0.02 SOL on devnet, transaction `e4TGe1GFUm2DfsfGSUtC4WjvMByXryh1iQPazQEJEJbijUhSdMop3oN6CNkraqVwSxSyQqAMUGvZhs2WR1taBbQ`. It contains the memo `order-42`, the transfer, and the Solana Pay `reference` key. The transaction can be found by that reference with `getSignaturesForAddress`.
 - A second payment after the last code changes: `67Bf...zFwh`, finalized.
+- The release APK (v0.1.0) on a fresh install, no dev server, quotes from the deployed proxy: payment `2qZGuWa62MzZbxisX62Aj38DeoT9oHgSLA7n8SZVbQhcgFb32dkM4rX2PCpQgbVN8PctVcpfcuiU4XZY1Q1svTn4`, finalized.
+
+Note for Fake Wallet: it can give you a new address after a reinstall or a new connect. If the app says there is not enough SOL, check the address on the Wallet tab and use the faucet again.
 
 ## How Solana Mobile is used
 

@@ -1,0 +1,16 @@
+# Public repo: only the app, the proxy, docs and the README. Internal notes stay local.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/app/
+!/proxy/
+!/docs/
+app/android/
+app/node_modules/
+app/.expo/
+proxy/node_modules/
+proxy/.vercel/
+.env*
+!.env.example
+.DS_Store

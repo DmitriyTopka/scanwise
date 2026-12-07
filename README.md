@@ -1,0 +1,107 @@
+# Scanwise
+
+**Biggest pool claims $1.85B. Almost nobody trades there. Scanwise ignores it and tells you why.**
+
+Scanwise is an Android app for the moment before you pay with a Solana Pay QR. You point the camera at the code. Before your wallet opens, you see what the payment is worth in hryvnia and dollars, and whether the token has a real market behind it. Then you sign with your wallet (Mobile Wallet Adapter) and get a receipt with the on-chain status.
+
+Built for the Superteam x CoinGecko Long Tail hackathon, Seeker Mobile Apps track. It started from the official `npx solana-mobile@latest create` template (expo-kit-wallet).
+
+| Coffee, 0.02 SOL | Token with a painted pool | Token born minutes ago | Receipt |
+|---|---|---|---|
+| ![](docs/screens/1-coffee-deep-market.png) | ![](docs/screens/2-inflated-pool-no-market.png) | ![](docs/screens/3-fresh-token-thin.png) | ![](docs/screens/5-receipt-finalized.png) |
+
+## The problem: the biggest pool is often fake
+
+Most "check before you pay" scanners judge a token by its largest pool by reported reserve. On Solana that number is easy to paint.
+
+On 07.12.2026 we pulled the top SOL pools from CoinGecko:
+
+| Pool | Reserve | Volume 24h | Trades 24h |
+|---|---|---|---|
+| MONERO / SOL (raydium-clmm) | $1.85B | $3.68M (0.2% of reserve) | 180 |
+| SOL / USDC (orca) | $14.3M | $88.6M (618% of reserve) | 90 217 |
+
+A scanner that trusts the biggest pool calls MONERO a deep market. CoinGecko reported $16.0B of total reserve for SOL pools that day. In the 20 largest pools, Scanwise counted $41.9M as real depth.
+
+CoinGecko already returns both reserve and trading activity for every pool. Scanwise combines them.
+
+## What Scanwise checks
+
+For every pool of the token (CoinGecko onchain API), a pool counts as real depth only if:
+
+1. its 24h volume is at least 1% of its reserve, and
+2. if its reserve is over $1M, it had at least 500 trades in 24h. This catches pools that fake volume with a few large self-trades. On 07.12, QRL / SOL showed $14.6M reserve and 8% turnover from only 105 trades.
+
+Then the app shows:
+
+- **What a simple scanner shows:** the biggest pool, struck through, with its real trade count.
+- **The verdict:** Deep, Thin, Risky or No real market. It depends on what share of the deepest real pool your payment is.
+- **How much was thrown out:** for example "Ignored 13 pools with $10.86B reserve and too little real trading".
+- **The amount** in UAH and USD, at the CoinGecko rate, with the time of the quote.
+
+Known limit: wash trading spread across many small trades will still pass. The thresholds come from real pools we measured, not from a model.
+
+## For judges: 5 minutes
+
+You need an Android phone or emulator.
+
+1. Install a wallet with Mobile Wallet Adapter. For devnet testing we used [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) v2.2.1.
+2. Install the Scanwise APK from [Releases](../../releases).
+3. Open the **Wallet** tab, tap **Connect Wallet** and approve.
+4. Get devnet SOL. Solana closed the RPC faucet on devnet (`requestAirdrop` now answers 410), so **Get devnet SOL for testing** copies your address and opens faucet.solana.com. Paste the address there, choose devnet and request 1 SOL.
+5. Open the demo page on a laptop: **https://scanwise-proxy.vercel.app/api/demo**. Scan a QR with the **Pay** tab. You can also open the page on the phone and tap a link: `solana:` links open Scanwise.
+   - **Coffee, 0.02 SOL:** a deep market. Sign and pay, and the receipt shows "Finalized on devnet".
+   - **MONERO:** a billion-dollar pool and a "No real market" verdict. The market check uses live mainnet data. Payment on devnet stops with a clear error, because the token does not exist there.
+   - **A token born minutes ago:** the newest pool CoinGecko has seen. It is usually a thin market.
+
+The market check always uses live CoinGecko data from Solana mainnet. Payments go to devnet, so nobody spends real money while testing. The app says this on the payment screen.
+
+## Tested end to end
+
+On 07.12.2026, on an Android 15 emulator with Fake Wallet: connect, scan, check, sign, send, receipt.
+
+- Payment 0.02 SOL on devnet, transaction `e4TGe1GFUm2DfsfGSUtC4WjvMByXryh1iQPazQEJEJbijUhSdMop3oN6CNkraqVwSxSyQqAMUGvZhs2WR1taBbQ`. It contains the memo `order-42`, the transfer, and the Solana Pay `reference` key. The transaction can be found by that reference with `getSignaturesForAddress`.
+- A second payment after the last code changes: `67Bf...zFwh`, finalized.
+
+## How Solana Mobile is used
+
+- **Mobile Wallet Adapter** through `@wallet-ui/react-native-kit`: connect, then sign and send. The app never holds a key.
+- **Solana Pay transfer requests:** `recipient`, `amount`, `spl-token`, `reference` (added as read-only keys), `label`, `message`, `memo` (memo instruction before the transfer). SOL and classic SPL tokens. For SPL tokens, the recipient's token account is created if it is missing. Transaction-request links are not supported yet.
+- **Deep links:** any `solana:` link from another app opens the check screen.
+- **Seeker:** the receipt shows the payer's `.skr` domain and marks Seeker Genesis Token holders. Both are read from mainnet. We could not show this with Fake Wallet, whose address has neither.
+
+## How the CoinGecko API is used
+
+All calls go through our own proxy (`proxy/`, Vercel). The API key never ships in the app.
+
+| Endpoint | What for |
+|---|---|
+| `/simple/price?ids=solana&vs_currencies=usd,uah` | SOL price, and the UAH/USD cross rate |
+| `/simple/token_price/solana` | aggregated price for listed tokens |
+| `/onchain/networks/solana/tokens/{mint}` | price and reported reserve for any token, including the long tail |
+| `/onchain/networks/solana/tokens/{mint}/pools` | reserve, 24h volume and 24h trades per pool: the depth check |
+| `/onchain/networks/solana/new_pools` | the demo token born minutes ago |
+
+The proxy caches each response for 30 seconds, so a burst of scans does not burn the quota.
+
+## Run it yourself
+
+```bash
+# proxy
+cd proxy && npm install && cp .env.example .env.local   # put COINGECKO_API_KEY there
+npm test && npm run dev                                  # http://localhost:8787/api/demo
+
+# app (Android, needs JDK 17 and the Android SDK)
+cd app && npm install
+EXPO_PUBLIC_QUOTE_API_URL=http://localhost:8787 npx expo run:android
+npm test   # Solana Pay URL parser tests
+```
+
+Without `EXPO_PUBLIC_QUOTE_API_URL`, the app uses the deployed proxy at scanwise-proxy.vercel.app.
+
+## Layout
+
+- `app/src/features/pay/`: scan, check, pay and receipt screens. `util/parse-solana-pay-url.ts` is the parser, `util/execute-pay.ts` builds the transaction.
+- `proxy/lib/quote.mjs`: price, value and the depth check (`isCrediblePool`). `proxy/api/demo.mjs` is the demo QR page.
+
+Data by [CoinGecko API](https://www.coingecko.com/en/api).

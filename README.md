@@ -67,6 +67,9 @@ On 07.12.2026, on an Android 15 emulator with Fake Wallet: connect, scan, check,
 - The release APK (v0.1.0) on a fresh install, no dev server, quotes from the deployed proxy: payment `2qZGuWa62MzZbxisX62Aj38DeoT9oHgSLA7n8SZVbQhcgFb32dkM4rX2PCpQgbVN8PctVcpfcuiU4XZY1Q1svTn4`, finalized.
 
 - On 08.12.2026, the same release APK on a real Android phone with Fake Wallet: scan from a laptop screen, check, sign, send. Payment `3v4uB3ZAznWZCAQyEnAqZhd2jHvzRhpUAHsPtLUdC6ifSzh27299im28o6crFVvikRCLay2YpcCcFuqYZ2vYXh7F`, finalized. This run is in the demo video.
+- Release v0.1.1 (08.12.2026), installed over v0.1.0 on the emulator: payment `4WAhq5x8YHbLSQ5BiK4LnnpZX25GuhmGLgcWHryacALAvDbsGfNkPNbjhYm4e7QTP15N4oMvE1DY3hrYrYyAuMZ7`, finalized.
+
+What changed in v0.1.1: the verdict is the first thing on the payment screen. With no real market the price in hryvnia and dollars is struck through and the button reads **Pay anyway**. A receipt the network never saw says **Not found** after two minutes instead of waiting forever. The payer's `.skr` domain is now read even when the wallet connects on the payment screen. A malformed QR shows an error instead of closing the app.
 
 ## Known limits
 

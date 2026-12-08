@@ -2,6 +2,8 @@
 
 **Biggest pool claims $1.85B. Almost nobody trades there. Scanwise ignores it and tells you why.**
 
+**Demo video (1:23, filmed on a real Android phone):** https://youtu.be/sSe1ILChydU
+
 Scanwise is an Android app for the moment before you pay with a Solana Pay QR. You point the camera at the code. Before your wallet opens, you see what the payment is worth in hryvnia and dollars, and whether the token has a real market behind it. Then you sign with your wallet (Mobile Wallet Adapter) and get a receipt with the on-chain status.
 
 Built for the Superteam x CoinGecko Long Tail hackathon, Seeker Mobile Apps track, and entered in that track only. It started from `npx solana-mobile@latest create` with the official **Expo Kit Wallet** template (`expo-kit-wallet`, listed on [templates.solanamobile.com](https://templates.solanamobile.com)). The pay, check and receipt features, the deep-link handler and the CoinGecko proxy were added on top of it.
@@ -64,7 +66,9 @@ On 07.12.2026, on an Android 15 emulator with Fake Wallet: connect, scan, check,
 - A second payment after the last code changes: `67Bf...zFwh`, finalized.
 - The release APK (v0.1.0) on a fresh install, no dev server, quotes from the deployed proxy: payment `2qZGuWa62MzZbxisX62Aj38DeoT9oHgSLA7n8SZVbQhcgFb32dkM4rX2PCpQgbVN8PctVcpfcuiU4XZY1Q1svTn4`, finalized.
 
-Note for Fake Wallet: it can give you a new address after a reinstall or a new connect. If the app says there is not enough SOL, check the address on the Wallet tab and use the faucet again.
+- On 08.12.2026, the same release APK on a real Android phone with Fake Wallet: scan from a laptop screen, check, sign, send. Payment `3v4uB3ZAznWZCAQyEnAqZhd2jHvzRhpUAHsPtLUdC6ifSzh27299im28o6crFVvikRCLay2YpcCcFuqYZ2vYXh7F`, finalized. This run is in the demo video.
+
+Note for Fake Wallet: on the send screen, tap **Send transaction to cluster**. The **Simulate submitted** button returns a fake signature, and the receipt then waits for a transaction that never reached the network. Fake Wallet can also give you a new address after a reinstall or a new connect. If the app says there is not enough SOL, check the address on the Wallet tab and use the faucet again.
 
 ## How Solana Mobile is used
 

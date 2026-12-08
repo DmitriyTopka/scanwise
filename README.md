@@ -2,7 +2,7 @@
 
 **Biggest pool claims $1.85B. Almost nobody trades there. Scanwise ignores it and tells you why.**
 
-**Demo video (1:23, filmed on a real Android phone):** https://youtu.be/sSe1ILChydU
+**Demo video (1:22, filmed on a real Android phone with v0.1.1):** https://youtu.be/pckBVbSiZLE
 
 Scanwise is an Android app for the moment before you pay with a Solana Pay QR. You point the camera at the code. Before your wallet opens, you see what the payment is worth in hryvnia and dollars, and whether the token has a real market behind it. Then you sign with your wallet (Mobile Wallet Adapter) and get a receipt with the on-chain status.
 
@@ -66,8 +66,9 @@ On 07.12.2026, on an Android 15 emulator with Fake Wallet: connect, scan, check,
 - A second payment after the last code changes: `67Bf...zFwh`, finalized.
 - The release APK (v0.1.0) on a fresh install, no dev server, quotes from the deployed proxy: payment `2qZGuWa62MzZbxisX62Aj38DeoT9oHgSLA7n8SZVbQhcgFb32dkM4rX2PCpQgbVN8PctVcpfcuiU4XZY1Q1svTn4`, finalized.
 
-- On 08.12.2026, the same release APK on a real Android phone with Fake Wallet: scan from a laptop screen, check, sign, send. Payment `3v4uB3ZAznWZCAQyEnAqZhd2jHvzRhpUAHsPtLUdC6ifSzh27299im28o6crFVvikRCLay2YpcCcFuqYZ2vYXh7F`, finalized. This run is in the demo video.
+- On 08.12.2026, the same release APK on a real Android phone with Fake Wallet: scan from a laptop screen, check, sign, send. Payment `3v4uB3ZAznWZCAQyEnAqZhd2jHvzRhpUAHsPtLUdC6ifSzh27299im28o6crFVvikRCLay2YpcCcFuqYZ2vYXh7F`, finalized. This run is in the first demo video, https://youtu.be/sSe1ILChydU.
 - Release v0.1.1 (08.12.2026), installed over v0.1.0 on the emulator: payment `4WAhq5x8YHbLSQ5BiK4LnnpZX25GuhmGLgcWHryacALAvDbsGfNkPNbjhYm4e7QTP15N4oMvE1DY3hrYrYyAuMZ7`, finalized.
+- Release v0.1.1 on the same real phone, 08.12.2026: payment `23UyG3N7sz4sXf7jNSYUXDy6UMxVNjK4xJgKKC4krpkzu5oJ294s8A6Tqw4tKyxZRDkhQFwzfkNNfwwEtraQ4aEh`, finalized (slot 530865152). This run is in the current demo video.
 
 What changed in v0.1.1: the verdict is the first thing on the payment screen. With no real market the price in hryvnia and dollars is struck through and the button reads **Pay anyway**. A receipt the network never saw says **Not found** after two minutes instead of waiting forever. The payer's `.skr` domain is now read even when the wallet connects on the payment screen. A malformed QR shows an error instead of closing the app.
 

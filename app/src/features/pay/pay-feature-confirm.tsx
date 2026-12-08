@@ -19,6 +19,7 @@ import { parseSolanaPayUrl, type TransferRequest } from '@/features/pay/util/par
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { mainnetRpc } from '@/features/wallet/data-access/mainnet-rpc'
 import { formatError } from '@/features/wallet/util/format-error'
+import { explainPayError } from '@/features/pay/util/pay-error-text'
 
 const VERDICT = {
   danger: { color: 'danger', icon: 'warning', label: 'Risky market', text: 'This payment is larger than 10% of the deepest real pool.' },
@@ -53,16 +54,10 @@ function lookupSeeker(queryClient: ReturnType<typeof useQueryClient>, owner: Add
   ])
 }
 
-// MWA error -4 means the wallet signed but its test run of the transaction
-// failed, so nothing was sent. On 07.12 the cause was an expired blockhash
-// (about a minute between "Sign and pay" and the wallet's confirm); it can also
-// be a missing token or too little SOL for fees. We cannot tell which here.
+const STRIKE = { textDecorationLine: 'line-through' } as const
+
 export function payErrorText(error: unknown): string {
-  const text = formatError(error)
-  if (/not submitted|blockhash/i.test(text)) {
-    return 'The wallet signed, but the network rejected the payment in a test run. Nothing was paid. Usual causes: the wallet confirm took over a minute (tap Sign and pay again and confirm right away), or the wallet lacks this token or SOL for the fee.'
-  }
-  return text
+  return explainPayError(formatError(error))
 }
 
 export function PayFeatureConfirm({ url }: { url: string }) {
@@ -150,10 +145,10 @@ function ConfirmTransfer({ request }: { request: TransferRequest }) {
           <ActivityIndicator />
         ) : q ? (
           <>
-            <Text className={`text-2xl font-semibold ${noMarket ? 'text-neutral-400 line-through' : 'text-neutral-800 dark:text-neutral-100'}`}>
-              ≈ {formatMoney(q.value.uah, 'UAH')}
+            <Text className={`text-2xl font-semibold ${noMarket ? 'text-neutral-400 line-through' : 'text-neutral-800 dark:text-neutral-100'}`} style={noMarket ? STRIKE : undefined}>
+              {`≈ ${formatMoney(q.value.uah, 'UAH')}`}
             </Text>
-            <Text className={`text-lg ${noMarket ? 'text-neutral-400 line-through' : 'text-neutral-600 dark:text-neutral-300'}`}>≈ {formatMoney(q.value.usd, 'USD')}</Text>
+            <Text className={`text-lg ${noMarket ? 'text-neutral-400 line-through' : 'text-neutral-600 dark:text-neutral-300'}`} style={noMarket ? STRIKE : undefined}>{`≈ ${formatMoney(q.value.usd, 'USD')}`}</Text>
             {noMarket ? (
               <Text className="text-sm text-red-700 dark:text-red-300">
                 No honest price: this value comes from a pool where almost nobody trades. You may not be able to sell these tokens for it.
@@ -235,8 +230,9 @@ function MarketCard({ q }: { q: Quote }) {
       {painted ? (
         <View accessibilityLabel={`Biggest pool claims ${formatCompactUsd(painted.reserveUsd)}, not counted`} className="gap-1 rounded-xl bg-neutral-100 p-3 dark:bg-neutral-800">
           <Text className="text-xs uppercase tracking-wide text-neutral-500">What a simple scanner shows</Text>
-          <Text className="text-lg text-neutral-500 line-through">
-            Biggest pool: {painted.name}, {formatCompactUsd(painted.reserveUsd)}
+          {/* Inline style and one string child: on Android the class alone lost the strike after a quote refetch (08.12). */}
+          <Text className="text-lg text-neutral-500 line-through" style={STRIKE}>
+            {`Biggest pool: ${painted.name}, ${formatCompactUsd(painted.reserveUsd)}`}
           </Text>
           <Text className="text-sm text-amber-700 dark:text-amber-400">
             {painted.trades24h != null ? `${painted.trades24h} trades` : 'Trades unknown'} and {formatCompactUsd(painted.volume24hUsd ?? 0)} volume in 24h.

@@ -1,10 +1,12 @@
 # Scanwise
 
-**Biggest pool claims $1.85B. Almost nobody trades there. Scanwise ignores it and tells you why.**
+**On 07.12.2026 the biggest SOL pool claimed $1.85B and had 180 trades that day. Scanwise ignores pools like that and tells you why.**
 
 **Demo video (1:22, filmed on a real Android phone with v0.1.1):** https://youtu.be/pckBVbSiZLE
 
 Scanwise is an Android app for the moment before you pay with a Solana Pay QR. You point the camera at the code. Before your wallet opens, you see what the payment is worth in hryvnia and dollars, and whether the token has a real market behind it. Then you sign with your wallet (Mobile Wallet Adapter) and get a receipt with the on-chain status.
+
+Why a payer cares: the dollar figure is what you believe you are giving up. If it comes from a pool where nobody trades, it is not a price. Nobody can say what the payment really costs you, or whether the person you pay could ever sell those tokens for that much. Scanwise says so before you sign. Amounts are shown in hryvnia because we built it in Ukraine, and in dollars for everyone else.
 
 Built for the Superteam x CoinGecko Long Tail hackathon, Seeker Mobile Apps track, and entered in that track only. It started from `npx solana-mobile@latest create` with the official **Expo Kit Wallet** template (`expo-kit-wallet`, listed on [templates.solanamobile.com](https://templates.solanamobile.com)). The pay, check and receipt features, the deep-link handler and the CoinGecko proxy were added on top of it.
 
@@ -43,18 +45,27 @@ Then the app shows:
 
 Known limit: wash trading spread across many small trades will still pass. The thresholds come from real pools we measured, not from a model.
 
-## For judges: 5 minutes
+## For judges
 
-You need an Android phone or emulator.
+### 2 minutes, no wallet and no SOL
 
-1. Install a wallet with Mobile Wallet Adapter. For devnet testing we used [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) v2.2.1.
-2. Install the Scanwise APK from [Releases](../../releases).
-3. Open the **Wallet** tab, tap **Connect Wallet** and approve.
-4. Get devnet SOL. Solana closed the RPC faucet on devnet (`requestAirdrop` now answers 410), so **Get devnet SOL for testing** copies your address and opens faucet.solana.com. Paste the address there, choose devnet and request 1 SOL.
-5. Open the demo page on a laptop: **https://scanwise-proxy.vercel.app/api/demo**. Scan a QR with the **Pay** tab. You can also open the page on the phone and tap a link: `solana:` links open Scanwise.
-   - **Coffee, 0.02 SOL:** a deep market. Sign and pay, and the receipt shows "Finalized on devnet".
-   - **MONERO:** a billion-dollar pool and a "No real market" verdict. The market check uses live mainnet data. Payment on devnet stops with a clear error, because the token does not exist there.
-   - **A token born minutes ago:** the newest pool CoinGecko has seen. It is usually a thin market.
+1. Install the Scanwise APK from [Releases](../../releases) on an Android phone or emulator.
+2. On a laptop, open the demo page: **https://scanwise-proxy.vercel.app/api/demo**.
+3. Open the **Pay** tab and scan a QR. The check screen needs no wallet: you see the amount in UAH and USD, the verdict and the pools that were thrown out. A wallet is asked for only when you tap the pay button.
+   - **Kyiv Coffee Cart, 0.02 SOL:** a deep market.
+   - **Night Market Stall (MONERO):** a pool that claims over a billion dollars and a "No real market" verdict. The price is struck through and the button reads **Pay anyway**.
+   - **Pop-up Kiosk:** the newest pool CoinGecko has seen, minutes old. Usually a thin market.
+
+You can also open the demo page on the phone and tap a link: `solana:` links open Scanwise.
+
+### 5 more minutes: a real payment on devnet
+
+1. Install a wallet with Mobile Wallet Adapter. We used [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) v2.2.1.
+2. Open the **Wallet** tab, tap **Connect Wallet** and approve.
+3. Get devnet SOL. Solana closed the RPC faucet on devnet (`requestAirdrop` now answers 410), so **Get devnet SOL for testing** copies your address and opens faucet.solana.com. Paste the address there, choose devnet and request 1 SOL.
+4. Scan the coffee QR, tap **Sign and pay**, approve in the wallet within a few seconds and choose **Send transaction to cluster**. The receipt shows "Finalized on devnet".
+
+Token payments (MONERO, the fresh token) stop with a clear error on devnet, because those tokens exist only on mainnet.
 
 The market check always uses live CoinGecko data from Solana mainnet. Payments go to devnet, so nobody spends real money while testing. The app says this on the payment screen.
 
@@ -80,6 +91,8 @@ What changed in v0.1.1: the verdict is the first thing on the payment screen. Wi
 - **Payments in tokens** (the MONERO and fresh token QRs) stop with a clear error on devnet, because those tokens exist only on mainnet. The market check for them is fully live.
 - **Wash trading spread across many small trades** still passes the depth check.
 - **Pools:** the check reads the first page of a token's pools from CoinGecko (the largest ones).
+- **Live numbers:** reserves, trades and verdicts come from CoinGecko at the moment you scan, so they will differ from the screenshots and the video. On 08.12 the total SOL reserve was again $16.0B, with $42.3M counted as real depth.
+- **Signing and store:** the APK is signed with a development key and is not in the Solana dApp Store yet. Publishing there needs a release key, which we will add after the hackathon.
 
 ## How Solana Mobile is used
 

@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { address } from '@solana/kit'
-import { useMutation } from '@tanstack/react-query'
+import type { Address } from '@solana/kit'
+import { getPrimarySkrDomain } from '@solana-mobile/skr-domain'
+import { hasSeekerGenesisToken } from '@solana-mobile/skr-genesis-token'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useRouter } from 'expo-router'
 import { Button } from 'heroui-native/button'
 import { Card } from 'heroui-native/card'
-import { Chip } from 'heroui-native/chip'
 import { useMemo } from 'react'
 import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
 
@@ -16,8 +17,7 @@ import { formatCompactUsd, formatMoney, shortAddress } from '@/features/pay/ui/f
 import { executePay } from '@/features/pay/util/execute-pay'
 import { parseSolanaPayUrl, type TransferRequest } from '@/features/pay/util/parse-solana-pay-url'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
-import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
-import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
+import { mainnetRpc } from '@/features/wallet/data-access/mainnet-rpc'
 import { formatError } from '@/features/wallet/util/format-error'
 
 const VERDICT = {
@@ -26,6 +26,32 @@ const VERDICT = {
   none: { color: 'danger', icon: 'alert-circle', label: 'No real market', text: 'CoinGecko sees no pool with real trading for this token.' },
   thin: { color: 'warning', icon: 'alert', label: 'Thin market', text: 'A payment this size moves the price. The seller may get less than they think.' },
 } as const
+
+// Reads the payer's .skr domain and Seeker Genesis Token from mainnet. Uses the
+// same query keys as the wallet hooks, so a connected wallet hits the cache.
+// Never blocks or fails a payment: after 4 s or on any error it gives up.
+function lookupSeeker(queryClient: ReturnType<typeof useQueryClient>, owner: Address) {
+  const give = <T,>(p: Promise<T>, fallback: T) =>
+    Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), 4000))])
+  return Promise.all([
+    give(
+      queryClient.fetchQuery({
+        queryFn: () => getPrimarySkrDomain(mainnetRpc, owner),
+        queryKey: ['get-primary-skr-domain', owner],
+        staleTime: 60 * 60 * 1000,
+      }),
+      null,
+    ),
+    give(
+      queryClient.fetchQuery({
+        queryFn: () => hasSeekerGenesisToken(mainnetRpc, owner),
+        queryKey: ['has-seeker-genesis-token', owner],
+        staleTime: 60 * 60 * 1000,
+      }),
+      false,
+    ),
+  ])
+}
 
 // MWA error -4 means the wallet signed but its test run of the transaction
 // failed, so nothing was sent. On 07.12 the cause was an expired blockhash
@@ -63,16 +89,18 @@ function ConfirmTransfer({ request }: { request: TransferRequest }) {
   const mint = request.splToken ?? 'SOL'
   const quote = useQuote(mint, request.amount)
   const q = quote.data
-  const payer = wallet.account?.address ?? null
-  const { data: payerDomain } = useGetPrimarySkrDomain(payer ?? address('11111111111111111111111111111111'))
-  const { data: payerSeeker } = useHasSeekerGenesisToken(payer ?? address('11111111111111111111111111111111'))
+  const queryClient = useQueryClient()
+  const noMarket = q?.liquidity.verdict.level === 'none'
 
   const pay = useMutation({
     mutationFn: async () => {
       let owner = wallet.account?.address
       if (!owner) owner = (await wallet.connect()).address
+      // Started before the payment, so it runs while the wallet is open.
+      const seeker = lookupSeeker(queryClient, owner)
       const result = await executePay({ client, getTransactionSigner: wallet.getTransactionSigner, owner, request })
-      saveReceipt({
+      // The money has moved: save the receipt now, then add the Seeker details.
+      const receipt = {
         amount: request.amount ?? '0',
         cluster: cluster.id,
         devnetTwin: q?.devnetTwin ?? false,
@@ -82,8 +110,8 @@ function ConfirmTransfer({ request }: { request: TransferRequest }) {
         mint,
         paidAt: new Date().toISOString(),
         payer: owner,
-        payerDomain: payer ? (payerDomain ?? null) : null,
-        payerSeeker: payer ? Boolean(payerSeeker) : false,
+        payerDomain: null,
+        payerSeeker: false,
         priceFetchedAt: q?.fetchedAt ?? new Date().toISOString(),
         priceUah: q?.price.uah ?? null,
         priceUsd: q?.price.usd ?? null,
@@ -91,9 +119,13 @@ function ConfirmTransfer({ request }: { request: TransferRequest }) {
         references: request.references,
         signature: result.signature,
         symbol: q?.token.symbol ?? (request.splToken ? 'tokens' : 'SOL'),
-        valueUah: q?.value.uah ?? null,
-        valueUsd: q?.value.usd ?? null,
-      })
+        // No real market means no honest value: keep it out of the receipt and the totals.
+        valueUah: noMarket ? null : (q?.value.uah ?? null),
+        valueUsd: noMarket ? null : (q?.value.usd ?? null),
+      }
+      saveReceipt(receipt)
+      const [payerDomain, payerSeeker] = await seeker
+      if (payerDomain || payerSeeker) saveReceipt({ ...receipt, payerDomain: payerDomain ?? null, payerSeeker: Boolean(payerSeeker) })
       return result
     },
     onSuccess: (result) => router.replace({ params: { signature: result.signature }, pathname: '/receipt' }),
@@ -101,6 +133,8 @@ function ConfirmTransfer({ request }: { request: TransferRequest }) {
 
   return (
     <ShellUiPage>
+      {q ? <VerdictBanner q={q} /> : null}
+
       <View className="gap-1">
         <Text className="text-sm uppercase tracking-wide text-neutral-500">Pay to</Text>
         <Text className="text-2xl font-bold text-neutral-900 dark:text-white">{request.label || shortAddress(request.recipient)}</Text>
@@ -116,8 +150,15 @@ function ConfirmTransfer({ request }: { request: TransferRequest }) {
           <ActivityIndicator />
         ) : q ? (
           <>
-            <Text className="text-2xl font-semibold text-neutral-800 dark:text-neutral-100">≈ {formatMoney(q.value.uah, 'UAH')}</Text>
-            <Text className="text-lg text-neutral-600 dark:text-neutral-300">≈ {formatMoney(q.value.usd, 'USD')}</Text>
+            <Text className={`text-2xl font-semibold ${noMarket ? 'text-neutral-400 line-through' : 'text-neutral-800 dark:text-neutral-100'}`}>
+              ≈ {formatMoney(q.value.uah, 'UAH')}
+            </Text>
+            <Text className={`text-lg ${noMarket ? 'text-neutral-400 line-through' : 'text-neutral-600 dark:text-neutral-300'}`}>≈ {formatMoney(q.value.usd, 'USD')}</Text>
+            {noMarket ? (
+              <Text className="text-sm text-red-700 dark:text-red-300">
+                No honest price: this value comes from a pool where almost nobody trades. You may not be able to sell these tokens for it.
+              </Text>
+            ) : null}
             <Text className="text-sm text-neutral-500">
               1 {q.token.symbol} = {formatMoney(q.price.uah, 'UAH')} · {formatMoney(q.price.usd, 'USD')}, at{' '}
               {new Date(q.fetchedAt).toLocaleTimeString()}
@@ -152,7 +193,9 @@ function ConfirmTransfer({ request }: { request: TransferRequest }) {
 
       <Button isDisabled={pay.isPending || !request.amount} onPress={() => pay.mutate()} size="lg">
         {pay.isPending ? <ActivityIndicator color="#fff" /> : null}
-        <Button.Label>{wallet.account ? 'Sign and pay' : 'Connect wallet and pay'}</Button.Label>
+        <Button.Label>
+          {noMarket ? (wallet.account ? 'Pay anyway' : 'Connect wallet and pay anyway') : wallet.account ? 'Sign and pay' : 'Connect wallet and pay'}
+        </Button.Label>
       </Button>
       <Text className="text-center text-xs text-neutral-500">
         Network: {cluster.label}. Your wallet app shows the transaction before anything is signed.
@@ -165,8 +208,23 @@ function ConfirmTransfer({ request }: { request: TransferRequest }) {
   )
 }
 
-function MarketCard({ q }: { q: Quote }) {
+const VERDICT_COLOR = { danger: '#dc2626', success: '#16a34a', warning: '#d97706' } as const
+
+// The answer to "should I pay?" goes first, before who and how much.
+function VerdictBanner({ q }: { q: Quote }) {
   const v = VERDICT[q.liquidity.verdict.level]
+  return (
+    <Card accessibilityLabel={`${v.label}. ${v.text}`} className="gap-2 p-5">
+      <View className="flex-row items-center gap-3">
+        <Ionicons color={VERDICT_COLOR[v.color]} name={v.icon} size={36} />
+        <Text className="text-3xl font-bold" style={{ color: VERDICT_COLOR[v.color] }}>{v.label}</Text>
+      </View>
+      <Text className="text-base text-neutral-700 dark:text-neutral-200">{v.text}</Text>
+    </Card>
+  )
+}
+
+function MarketCard({ q }: { q: Quote }) {
   const top = q.liquidity.topPools[0]
   const share = q.liquidity.verdict.share
   const hidden = q.liquidity.hiddenPools
@@ -186,11 +244,6 @@ function MarketCard({ q }: { q: Quote }) {
           </Text>
         </View>
       ) : null}
-      <View className="flex-row items-center gap-2">
-        <Ionicons color={v.color === 'success' ? '#16a34a' : v.color === 'warning' ? '#d97706' : '#dc2626'} name={v.icon} size={22} />
-        <Chip color={v.color} size="sm" variant="soft">{v.label}</Chip>
-      </View>
-      <Text className="text-base text-neutral-700 dark:text-neutral-200">{v.text}</Text>
       {top ? (
         <Text className="text-base text-neutral-700 dark:text-neutral-200">
           Deepest real pool: {top.name} on {top.dex}, {formatCompactUsd(top.reserveUsd)}

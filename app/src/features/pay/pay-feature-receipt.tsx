@@ -26,18 +26,29 @@ export function PayFeatureReceipt({ signature }: { signature: string }) {
   return <ReceiptView r={receipt} />
 }
 
-function useChainStatus(sig: string) {
+// A signed transaction that the network has not seen 2 minutes after signing will not
+// land: its blockhash has expired. Fake Wallet's "Simulate submitted" also ends up here.
+// After 10 minutes a missing status may just be pruned history, so we do not claim
+// that nothing was paid on an old receipt.
+const NOT_FOUND_AFTER_MS = 120_000
+const OLD_RECEIPT_MS = 10 * 60_000
+
+function useChainStatus(sig: string, paidAt: string) {
   const { client } = useAppCluster()
   return useQuery({
     queryFn: async () => {
       const { value } = await client.rpc.getSignatureStatuses([toSignature(sig)], { searchTransactionHistory: true }).send()
       const s = value[0]
-      if (!s) return 'pending'
+      if (!s) {
+        const age = Date.now() - Date.parse(paidAt)
+        if (age > OLD_RECEIPT_MS) return 'unknown'
+        return age > NOT_FOUND_AFTER_MS ? 'notfound' : 'pending'
+      }
       if (s.err) return 'failed'
       return s.confirmationStatus ?? 'processed'
     },
     queryKey: ['sig-status', sig],
-    refetchInterval: (q) => (q.state.data === 'finalized' || q.state.data === 'failed' ? false : 3000),
+    refetchInterval: (q) => (q.state.data === 'finalized' || q.state.data === 'failed' || q.state.data === 'notfound' || q.state.data === 'unknown' ? false : 3000),
   })
 }
 
@@ -45,13 +56,21 @@ const STATUS = {
   confirmed: { color: 'success', label: 'Confirmed' },
   failed: { color: 'danger', label: 'Failed on chain' },
   finalized: { color: 'success', label: 'Finalized' },
+  notfound: { color: 'danger', label: 'Not found' },
   pending: { color: 'warning', label: 'Waiting for the network' },
   processed: { color: 'warning', label: 'Processed' },
+  unknown: { color: 'warning', label: 'Status unavailable' },
+} as const
+
+const ICON = {
+  danger: { color: '#dc2626', name: 'close-circle' },
+  success: { color: '#16a34a', name: 'checkmark-circle' },
+  warning: { color: '#d97706', name: 'time-outline' },
 } as const
 
 function ReceiptView({ r }: { r: Receipt }) {
   const { tintColor } = useTheme()
-  const status = useChainStatus(r.signature)
+  const status = useChainStatus(r.signature, r.paidAt)
   const s = STATUS[(status.data ?? 'pending') as keyof typeof STATUS] ?? STATUS.pending
   const explorerUrl = getExplorerUrl({
     network: { id: r.cluster as never, url: '' },
@@ -71,7 +90,7 @@ function ReceiptView({ r }: { r: Receipt }) {
   return (
     <ShellUiPage>
       <View className="items-center gap-2 pt-2">
-        <Ionicons color={s.color === 'danger' ? '#dc2626' : '#16a34a'} name={s.color === 'danger' ? 'close-circle' : 'checkmark-circle'} size={64} />
+        <Ionicons color={ICON[s.color].color} name={ICON[s.color].name} size={64} />
         <Text className="text-3xl font-bold text-neutral-900 dark:text-white">
           {r.amount} {r.symbol}
         </Text>
@@ -79,6 +98,11 @@ function ReceiptView({ r }: { r: Receipt }) {
           ≈ {formatMoney(r.valueUah, 'UAH')} · {formatMoney(r.valueUsd, 'USD')}
         </Text>
         <Chip color={s.color} size="sm" variant="soft">{`${s.label} on ${r.cluster.replace('solana:', '')}`}</Chip>
+        {status.data === 'notfound' ? (
+          <Text className="text-center text-sm text-red-700 dark:text-red-300">
+            The network never received this payment, so nothing was paid. The wallet may not have sent it, or the confirm took too long. Scan the code again to retry.
+          </Text>
+        ) : null}
       </View>
 
       <Card className="gap-3 p-5">

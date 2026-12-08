@@ -135,6 +135,7 @@ export function PayFeatureScan() {
               </Card>
             </Pressable>
           ))}
+          <Text className="text-xs text-neutral-500">Data by CoinGecko API</Text>
         </View>
       ) : null}
     </ShellUiPage>

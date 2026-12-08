@@ -43,3 +43,8 @@ test('decimal to base units without floats', () => {
   assert.equal(decimalToBaseUnits('0.1', 6) + decimalToBaseUnits('0.2', 6), 300_000n)
   assert.throws(() => decimalToBaseUnits('0.0000001', 6))
 })
+
+test('a malformed %-escape is an error, not a crash', () => {
+  assert.equal(parseSolanaPayUrl('solana:%E0%A4%A').ok, false)
+  assert.equal(parseSolanaPayUrl('solana:https%3A%2F%2Fx.example%2F%E0%A4%A').ok, false)
+})

@@ -34,6 +34,7 @@ export function PayFeatureReceipts() {
           </Card>
         </Pressable>
       ))}
+      {all.length ? <Text className="text-xs text-neutral-500">Hryvnia values at the rate of each payment. Data by CoinGecko API</Text> : null}
     </ShellUiPage>
   )
 }

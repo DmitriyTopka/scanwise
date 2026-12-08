@@ -23,6 +23,15 @@ const BASE58_KEY = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const DECIMAL = /^\d+(\.\d+)?$/
 
 export function parseSolanaPayUrl(raw: string): ParseResult {
+  try {
+    return parseUnsafe(raw)
+  } catch {
+    // A malformed %-escape or a broken query must not crash the screen.
+    return { ok: false, error: 'This QR could not be read as a Solana Pay request.' }
+  }
+}
+
+function parseUnsafe(raw: string): ParseResult {
   const text = raw.trim()
   if (!text.toLowerCase().startsWith('solana:')) {
     return { ok: false, error: 'This QR is not a Solana Pay request.' }

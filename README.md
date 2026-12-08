@@ -23,7 +23,7 @@ On 07.12.2026 we pulled the top SOL pools from CoinGecko:
 | MONERO / SOL (raydium-clmm) | $1.85B | $3.68M (0.2% of reserve) | 180 |
 | SOL / USDC (orca) | $14.3M | $88.6M (618% of reserve) | 90 217 |
 
-A scanner that trusts the biggest pool calls MONERO a deep market. CoinGecko reported $16.0B of total reserve for SOL pools that day. In the 20 largest pools, Scanwise counted $41.9M as real depth.
+These numbers are live and move every day: in the demo video, recorded on 08.12, the same MONERO / SOL pool showed 0 trades in 24h. A scanner that trusts the biggest pool calls MONERO a deep market. CoinGecko reported $16.0B of total reserve for SOL pools that day. In the 20 largest pools, Scanwise counted $41.9M as real depth.
 
 CoinGecko already returns both reserve and trading activity for every pool. Scanwise combines them.
 
@@ -68,7 +68,14 @@ On 07.12.2026, on an Android 15 emulator with Fake Wallet: connect, scan, check,
 
 - On 08.12.2026, the same release APK on a real Android phone with Fake Wallet: scan from a laptop screen, check, sign, send. Payment `3v4uB3ZAznWZCAQyEnAqZhd2jHvzRhpUAHsPtLUdC6ifSzh27299im28o6crFVvikRCLay2YpcCcFuqYZ2vYXh7F`, finalized. This run is in the demo video.
 
-Note for Fake Wallet: on the send screen, tap **Send transaction to cluster**. The **Simulate submitted** button returns a fake signature, and the receipt then waits for a transaction that never reached the network. Fake Wallet can also give you a new address after a reinstall or a new connect. If the app says there is not enough SOL, check the address on the Wallet tab and use the faucet again.
+## Known limits
+
+- **Fake Wallet send screen:** tap **Send transaction to cluster**. **Simulate submitted** returns a fake signature that never reaches the network.
+- **Devnet SOL needs a login:** Solana closed the RPC faucet, so test SOL comes from faucet.solana.com (GitHub sign-in).
+- **Fake Wallet can change your address** after a reinstall or a new connect. If the app says there is not enough SOL, check the address on the Wallet tab and use the faucet again.
+- **Payments in tokens** (the MONERO and fresh token QRs) stop with a clear error on devnet, because those tokens exist only on mainnet. The market check for them is fully live.
+- **Wash trading spread across many small trades** still passes the depth check.
+- **Pools:** the check reads the first page of a token's pools from CoinGecko (the largest ones).
 
 ## How Solana Mobile is used
 

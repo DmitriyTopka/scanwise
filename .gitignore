@@ -14,3 +14,4 @@ proxy/.vercel/
 .env*
 !.env.example
 .DS_Store
+voice_tmp/

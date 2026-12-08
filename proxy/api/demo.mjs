@@ -87,7 +87,7 @@ export async function GET() {
     await card(
       `2. ${INFLATED_TOKEN.name}: a billion-dollar pool nobody trades`,
       'A small payment in a token whose biggest pools claim huge reserves with very few trades. A scanner that trusts the biggest pool says "deep market". Scanwise counts trades and turnover, ignores the painted pools and tells you how much it threw out. Mainnet token: the market check is live, payment on devnet stops with a clear error.',
-      payUrl({ amount: inflated, label: 'Inflated pool test', message: 'Check before you pay', recipient: DEMO_MERCHANT, splToken: INFLATED_TOKEN.mint }),
+      payUrl({ amount: inflated, label: 'Night Market Stall', message: 'Souvenir mug', recipient: DEMO_MERCHANT, splToken: INFLATED_TOKEN.mint }),
     ),
   ]
   if (fresh) {
@@ -95,7 +95,7 @@ export async function GET() {
       await card(
         `3. A token born ${fresh.createdAt ? new Date(fresh.createdAt).toUTCString() : 'minutes ago'}`,
         `About $20 in ${fresh.name}, a pool CoinGecko saw minutes ago. Mainnet token: the check works, payment on devnet stops with a clear error. This is the case the app exists for.`,
-        payUrl({ amount: fresh.amount, label: 'Fresh token test', message: 'Check before you pay', recipient: DEMO_MERCHANT, splToken: fresh.mint }),
+        payUrl({ amount: fresh.amount, label: 'Pop-up Kiosk', message: 'Sticker pack', recipient: DEMO_MERCHANT, splToken: fresh.mint }),
       ),
     )
   }

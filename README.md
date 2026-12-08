@@ -81,6 +81,10 @@ On 07.12.2026, on an Android 15 emulator with Fake Wallet: connect, scan, check,
 - Release v0.1.1 (08.12.2026), installed over v0.1.0 on the emulator: payment `4WAhq5x8YHbLSQ5BiK4LnnpZX25GuhmGLgcWHryacALAvDbsGfNkPNbjhYm4e7QTP15N4oMvE1DY3hrYrYyAuMZ7`, finalized.
 - Release v0.1.1 on the same real phone, 08.12.2026: payment `23UyG3N7sz4sXf7jNSYUXDy6UMxVNjK4xJgKKC4krpkzu5oJ294s8A6Tqw4tKyxZRDkhQFwzfkNNfwwEtraQ4aEh`, finalized (slot 530865152). This run is in the current demo video.
 
+- Release v0.1.2 (08.12.2026), on the emulator with app data cleared: the check screen with verdict and price opened with no wallet connected. Wallet decline and a 2 minute wallet timeout showed the new messages. Then payment `6xeo5uSJdq25u2Y3Fzw3YtoCXWLnimq4JAqXfrzzYYU95UVAShmiPXG1zJBzbpB6ZeGMGV63SdpDughQfTfhGh3`, finalized (slot 530879053).
+
+What changed in v0.1.2: wallet and network errors are plain sentences instead of raw Java exceptions. A declined request says nothing was paid. A wallet timeout says the payment may still have gone through and asks you to check the wallet history before paying again, because the wallet sends the transaction itself.
+
 What changed in v0.1.1: the verdict is the first thing on the payment screen. With no real market the price in hryvnia and dollars is struck through and the button reads **Pay anyway**. A receipt the network never saw says **Not found** after two minutes instead of waiting forever. The payer's `.skr` domain is now read even when the wallet connects on the payment screen. A malformed QR shows an error instead of closing the app.
 
 ## Known limits

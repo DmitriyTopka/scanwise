@@ -4,7 +4,7 @@
 
 Scanwise is an Android app for the moment before you pay with a Solana Pay QR. You point the camera at the code. Before your wallet opens, you see what the payment is worth in hryvnia and dollars, and whether the token has a real market behind it. Then you sign with your wallet (Mobile Wallet Adapter) and get a receipt with the on-chain status.
 
-Built for the Superteam x CoinGecko Long Tail hackathon, Seeker Mobile Apps track. It started from the official `npx solana-mobile@latest create` template (expo-kit-wallet).
+Built for the Superteam x CoinGecko Long Tail hackathon, Seeker Mobile Apps track, and entered in that track only. It started from `npx solana-mobile@latest create` with the official **Expo Kit Wallet** template (`expo-kit-wallet`, listed on [templates.solanamobile.com](https://templates.solanamobile.com)). The pay, check and receipt features, the deep-link handler and the CoinGecko proxy were added on top of it.
 
 | Coffee, 0.02 SOL | Token with a painted pool | Token born minutes ago | Receipt |
 |---|---|---|---|
